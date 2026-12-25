@@ -62,7 +62,7 @@ th{position:sticky;top:0;z-index:1}
 </head>
 <body>
 <main>
-<header><h1>NJR Balance Sheet</h1><p>New J Rao Men's Designer Studio</p><div class="tape" aria-hidden="true"></div><div class="row"><button id="signin" hidden>Sign in with Google</button><button id="signout" hidden>Sign out</button><small id="who"></small></div></header>
+<header><h1>NJR Balance Sheet</h1><p>New J Rao Men's Designer Studio</p><div class="tape" aria-hidden="true"></div><div class="row"><span id="signin" class="row" style="margin:0" hidden><input id="phone" type="tel" inputmode="numeric" autocomplete="username" placeholder="10-digit mobile number" aria-label="Mobile number" style="width:15em"><input id="pass" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password" style="width:12em"><button id="login">Sign in</button></span><button id="signout" hidden>Sign out</button><small id="who"></small></div></header>
 
 <section class="kpis" id="kpis"></section>
 
@@ -262,11 +262,20 @@ else{
   firebase.initializeApp(firebaseConfig);
   const auth=firebase.auth();
   db=firebase.database();
-  $('signin').onclick=()=>auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>say('Sign-in failed: '+e.code));
+  const login=async()=>{
+    const n=$('phone').value.replace(/\D/g,'').slice(-10),pw=$('pass').value;
+    if(n.length!==10||!pw)return say('Enter your 10-digit mobile number and password.');
+    $('login').disabled=true;say('Signing in…');
+    try{await auth.signInWithEmailAndPassword(n+'@njr-balance-sheet.firebaseapp.com',pw)}
+    catch(e){say(e.code==='auth/network-request-failed'?'No internet connection.':e.code==='auth/too-many-requests'?'Too many attempts. Try again later.':'Sign-in failed. Check the number and password.')}
+    $('login').disabled=false;
+  };
+  $('login').onclick=login;
+  $('pass').onkeydown=e=>{if(e.key==='Enter')login()};
   $('signout').onclick=()=>auth.signOut();
   auth.onAuthStateChanged(user=>{
     clearData();
-    $('signin').hidden=!!user;$('signout').hidden=!user;$('who').textContent=user?user.email:'';
+    $('signin').hidden=!!user;$('pass').value='';$('signout').hidden=!user;$('who').textContent=user?user.email.split('@')[0]:'';
     if(!user)return say('Sign in to see your figures.');
     say('Loading your figures…');
     const ref=db.ref('days');
@@ -276,7 +285,7 @@ else{
       if(!ready){ready=true;$('save').disabled=false;say('')}
       if(!dirty)fill();
       render();
-    },e=>say(e.code==='PERMISSION_DENIED'?'This account is not allowed. Check the email in your database rules.':'Your figures could not load.'));
+    },e=>say(e.code==='PERMISSION_DENIED'?'This account is not allowed. Check the User UID in your database rules.':'Your figures could not load.'));
   });
 }
 </script>
