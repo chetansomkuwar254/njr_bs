@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NJR Balance Sheet</title>
+<meta name="claude:search" content="NJR Balance Sheet is a sales, expense and profit and loss dashboard for a men’s bespoke ethnic tailoring business. Enter each day’s collections and spending to see daily, monthly, quarterly and yearly totals. Styled like a general ledger in navy and white, with a bar chart.">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600&family=Source+Serif+4:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef1f5,#0f1520);--card:light-dark(#fff,#18212f);--ink:light-dark(#1a2233,#e8edf5);--mute:light-dark(#5a6579,#a4b0c4);--line:light-dark(#cfd6e0,#2f3b4f);--head:light-dark(#14315c,#9dbcf0);--navy:#14315c;--band:light-dark(#f3f6fa,#1f2a3b);--spent:light-dark(#9aa8bd,#6b7a93);--good:light-dark(#176b45,#5fd09a);--bad:light-dark(#b3261e,#ff8a80);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+html{background:var(--bg)}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 'Source Sans 3',system-ui,sans-serif;font-variant-numeric:tabular-nums;padding:24px 16px 48px}
+main{max-width:860px;margin:auto;display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}
+h1,h2{font-family:'Source Serif 4',Georgia,serif;font-weight:600;color:var(--head)}
+h1{font-size:2.1rem}h2{font-size:1.25rem;margin-bottom:12px}
+header p,small{color:var(--mute)}
+.tape{height:5px;margin-top:12px;border-block:1px solid var(--head)}
+.entry,main>section:last-child{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:18px}
+.fields{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+label{display:grid;gap:4px;font-size:.9rem;color:var(--mute)}
+input,select,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:4px;padding:8px 10px;width:100%;min-width:0}
+button,select{width:auto;cursor:pointer}
+button.main,button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff;font-weight:600}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:2px solid var(--head);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
+.kpis{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.kpi{--a:#14315c;display:flex;flex-direction:column;min-width:0;background:var(--card);border:1px solid var(--line);border-top:5px solid var(--a);border-radius:4px;padding:16px}
+.kpi:nth-child(2){--a:#0f5c5c}.kpi:nth-child(3){--a:#4a4e75}
+.kpi b{display:block;font:600 1.7rem 'Source Serif 4',Georgia,serif}
+.kpi small{margin-bottom:12px}
+.kpi select{width:100%;margin-top:auto;background:var(--a);border-color:var(--a);color:#fff}
+.kpi option{background:var(--a);color:#fff}
+.p{color:var(--good)}.l{color:var(--bad)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:420px}
+th,td{text-align:right;padding:9px 10px;border:1px solid var(--line);white-space:nowrap}
+th{background:var(--navy);color:#fff;font-weight:600}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+tbody tr:nth-child(even){background:var(--band)}
+td button{padding:2px 10px}
+.bars{height:8px;margin-top:4px;max-width:180px}.bars i{display:block;height:4px;background:var(--head)}.bars i+i{background:var(--spent)}
+#chart{display:flex;gap:14px;height:220px;overflow-x:auto;padding:16px 8px 8px;margin-bottom:12px;border:1px solid var(--line);background:repeating-linear-gradient(var(--card) 0 39px,var(--line) 39px 40px)}
+#chart:empty{display:none}
+.bc{flex:1 0 64px;max-width:96px;display:grid;grid-template-rows:minmax(0,1fr) auto;text-align:center;font-size:.75rem;color:var(--mute)}
+.pair{display:flex;gap:3px;align-items:flex-end;justify-content:center}
+.pair i{width:20px;background:var(--head)}.pair i+i{background:var(--spent)}
+#list{list-style:none;padding:0}
+#list li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+#list span{min-width:0;overflow-wrap:anywhere}
+#total{margin:12px 0 4px;font-weight:600}
+.scroll{overflow:auto;overscroll-behavior-y:auto}
+th{position:sticky;top:0;z-index:1}
+.bc{flex:1 0 140px;max-width:170px}
+.pair{align-items:stretch;gap:6px}
+.pair>div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;min-width:62px}
+.pair b{font-size:.75rem;line-height:20px;color:var(--ink);white-space:nowrap}
+.pair div+div i{background:var(--spent)}
+</style>
+</head>
+<body>
+<main>
+<header><h1>NJR Balance Sheet</h1><p>New J Rao Men's Designer Studio</p><div class="tape" aria-hidden="true"></div><div class="row"><button id="signin" hidden>Sign in with Google</button><button id="signout" hidden>Sign out</button><small id="who"></small></div></header>
+
+<section class="kpis" id="kpis"></section>
+
+<section class="entry">
+<h2>Add the day’s figures</h2>
+<div class="fields">
+<label>Date<input type="date" id="date"></label>
+<label>Collections (₹)<input type="text" id="col" inputmode="decimal" autocomplete="off"></label>
+<label>Total spent (₹)<input type="text" id="spent" inputmode="decimal" autocomplete="off"></label>
+<label>Note, optional<input id="note" maxlength="200" placeholder="Bill nos, fabric, rent"></label>
+</div>
+<div class="row"><button class="main" id="save" disabled>Add entry</button><button id="del" hidden>Delete entry</button><button id="cancel" hidden>Cancel edit</button><small id="msg" role="status">Loading your figures…</small></div>
+<p id="total"></p>
+<ul id="list"></ul>
+</section>
+
+<section>
+<h2>Cash inflow, spending and profit</h2>
+<div class="row" style="margin:0 0 8px">
+<button data-v="day" aria-pressed="false">Daily</button><button data-v="month" aria-pressed="true">Monthly</button><button data-v="quarter" aria-pressed="false">Quarterly</button><button data-v="year" aria-pressed="false">Yearly</button>
+<select id="fy" aria-label="Financial year"></select>
+<button id="export" style="margin-left:auto;padding:4px 10px;font-size:.85rem">Export to Excel</button>
+<small id="xmsg" role="status"></small>
+</div>
+<div id="chart" aria-hidden="true"></div>
+<div class="scroll"><table><thead><tr><th>Period</th><th>Cash inflow</th><th>Spent</th><th>Profit or loss</th></tr></thead><tbody id="body"></tbody></table></div>
+<p><small>Blue bar is cash inflow, grey bar is spending. The year runs April to March.</small></p>
+</section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore-compat.js"></script>
+<script>
+// STEP: replace this block with the firebaseConfig from your Firebase console.
+const firebaseConfig={
+  apiKey:"PASTE_HERE",
+  authDomain:"PASTE_HERE",
+  projectId:"PASTE_HERE",
+  appId:"PASTE_HERE"
+};
+</script>
+<script>
+const $=id=>document.getElementById(id);
+const F=['col','spent'];
+const inflow=r=>+(r.col??(+r.sales||0)+(+r.alter||0))||0;
+const inr=n=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:2}).format(n);
+const pad=n=>String(n).padStart(2,'0');
+const now=new Date(), today=`${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`;
+const fyOf=d=>+d.slice(0,4)-(+d.slice(5,7)<4?1:0);
+const fyName=y=>`FY ${y}–${pad((y+1)%100)}`;
+const qOf=d=>Math.floor(((+d.slice(5,7)+8)%12)/3)+1;
+const date=(d,o)=>new Date(d+'T00:00').toLocaleDateString('en-IN',o);
+let pickQ='',pickY=0,pick=today.slice(0,7),days={},view='month',db=null,ready=false,dirty=false;
+
+function el(tag,text,cls){const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e}
+function sum(test){let s=0,x=0;for(const[d,r]of Object.entries(days))if(test(d)){s+=inflow(r);x+=+r.spent||0}return{s,x,p:s-x}}
+const result=p=>p>0?'Profit '+inr(p):p<0?'Loss '+inr(-p):inr(0);
+const cls=p=>p<0?'l':'p';
+
+let edit=null;
+const onDate=d=>k=>k.slice(0,10)===d;
+function commas(v){
+  const[i,...d]=String(v).replace(/[^\d.]/g,'').split('.');
+  const n=i?Number(i).toLocaleString('en-IN'):'';
+  return d.length?n+'.'+d.join('').slice(0,2):n;
+}
+function fill(id=edit){
+  const r=days[id];edit=r?id:null;
+  for(const k of[...F,'note'])$(k).value=r?(k==='col'?inflow(r):r[k])||'':'';
+  for(const k of F)$(k).value=commas($(k).value);
+  $('save').textContent=r?'Update entry':'Add entry';
+  $('del').hidden=$('cancel').hidden=!r;$('del').textContent='Delete entry';dirty=false;
+}
+function addMenu(n,id,label,opts,value,set){
+  const s=el('select');s.id=id;s.setAttribute('aria-label',label);
+  for(const[v,t]of opts){const o=el('option',t);o.value=v;s.append(o)}
+  s.value=value;s.onchange=()=>{set(s.value);render();$(id).focus()};
+  $('kpis').children[n].append(s);
+}
+function render(){
+  const m=pick,y=fyOf(today),[qy,q]=(pickQ||`${y}-${qOf(today)}`).split('-').map(Number),yr=pickY||y;
+  $('kpis').replaceChildren(...[
+    [m===today.slice(0,7)?'This month':'Month',d=>d.startsWith(m)],
+    [qy===y&&q===qOf(today)?'This quarter':'Quarter',d=>fyOf(d)===qy&&qOf(d)===q],
+    [yr===y?'This year':'Year',d=>fyOf(d)===yr]
+  ].map(([t,f])=>{const a=sum(f),c=el('div',null,'kpi');c.append(el('span',t),el('b',result(a.p),cls(a.p)),el('small',`Cash inflow ${inr(a.s)}, spent ${inr(a.x)}`));return c}));
+
+  const menu=el('select');menu.id='month';menu.setAttribute('aria-label','Choose month');
+  for(const f of [...new Set([y,...Object.keys(days).map(fyOf)])].sort())for(let i=0;i<12;i++){
+    const k=`${f+(i>8?1:0)}-${pad((i+3)%12+1)}`,o=el('option',date(k+'-01',{month:'long',year:'numeric'}));
+    o.value=k;menu.append(o)}
+  menu.value=m;menu.onchange=()=>{pick=menu.value;render();$('month').focus()};
+  $('kpis').firstChild.append(menu);
+  const fys=[...new Set([y,...Object.keys(days).map(fyOf)])].sort();
+  addMenu(1,'quarter','Choose quarter',fys.flatMap(f=>['Apr–Jun','Jul–Sep','Oct–Dec','Jan–Mar'].map((t,i)=>[`${f}-${i+1}`,`Q${i+1} ${t}, ${fyName(f)}`])),`${qy}-${q}`,v=>pickQ=v);
+  addMenu(2,'year','Choose year',fys.map(f=>[f,fyName(f)]),yr,v=>pickY=+v);
+
+  const keys=Object.keys(days), years=[...new Set([y,...keys.map(fyOf)])].sort((a,b)=>b-a);
+  const sel=+$('fy').value||y;
+  $('fy').replaceChildren(...years.map(v=>{const o=el('option',fyName(v));o.value=v;return o}));
+  $('fy').value=years.includes(sel)?sel:y;
+  $('fy').hidden=view==='year';
+  const Y=+$('fy').value, inY=keys.filter(d=>fyOf(d)===Y);
+  let rows=[];
+  if(view==='day')rows=[...new Set(inY.map(d=>d.slice(0,10)))].sort().reverse().map(d=>[date(d,{day:'numeric',month:'short',year:'numeric'}),onDate(d),d]);
+  const sd=$('date').value,ids=keys.filter(onDate(sd)).sort(),t=sum(onDate(sd));
+  $('total').textContent=ids.length?`Entries on this date: ${ids.length}. Inflow ${inr(t.s)}, spent ${inr(t.x)}, ${result(t.p)}`:ready?'No entries on this date yet.':'';
+  $('list').replaceChildren(...ids.map((id,i)=>{
+    const e=days[id],li=el('li'),b=el('button','Edit');b.onclick=()=>{fill(id);$('col').focus()};
+    li.append(el('span',`${i+1}. Inflow ${inr(inflow(e))}, spent ${inr(+e.spent||0)}${e.note?' ('+e.note+')':''}`),b);return li}));
+  if(view==='month')rows=[...new Set(inY.map(d=>d.slice(0,7)))].sort().map(k=>[date(k+'-01',{month:'long',year:'numeric'}),d=>d.startsWith(k)]);
+  if(view==='quarter')rows=[...new Set(inY.map(qOf))].sort().map(n=>[`Q${n}, ${['Apr–Jun','Jul–Sep','Oct–Dec','Jan–Mar'][n-1]}`,d=>fyOf(d)===Y&&qOf(d)===n]);
+  if(view==='year')rows=years.slice().reverse().filter(v=>keys.some(d=>fyOf(d)===v)).map(v=>[fyName(v),d=>fyOf(d)===v]);
+  const data=rows.map(([n,f,d])=>({n,d,...sum(f)}));
+  const max=Math.max(1,...data.flatMap(r=>[r.s,r.x]));
+  $('chart').replaceChildren(...(view==='day'?data.slice(0,31).reverse():data).map(r=>{
+    const c=el('div',null,'bc'),pair=el('div',null,'pair');c.title=`${r.n}: inflow ${inr(r.s)}, spent ${inr(r.x)}`;
+    for(const v of[r.s,r.x]){const w=el('div'),i=el('i');i.style.height=`calc((100% - 22px) * ${v/max})`;w.append(el('b',v.toLocaleString('en-IN',{maximumFractionDigits:2})),i);pair.append(w)}
+    c.append(pair,el('span',r.n.split(',')[0]));return c}));
+  $('body').replaceChildren(...data.map(r=>{
+    const tr=el('tr'),name=el('td',r.n),bars=el('div',null,'bars');
+    for(const v of[r.s,r.x]){const i=el('i');i.style.width=v/max*100+'%';bars.append(i)}
+    if(r.d){const b=el('button','Entries');b.onclick=()=>{$('date').value=r.d;fill(null);render();$('total').scrollIntoView({block:'center'})};name.append(' ',b)}
+    name.append(bars);
+    tr.append(name,el('td',inr(r.s)),el('td',inr(r.x)),el('td',result(r.p),cls(r.p)));return tr}));
+  if(!data.length){const td=el('td',ready?'No figures yet. Add your first day above.':'Loading…');td.colSpan=4;const tr=el('tr');tr.append(td);$('body').append(tr)}
+  const box=$('body').closest('.scroll'),sixth=$('body').rows[5];
+  box.style.maxHeight='';box.tabIndex=0;
+  if(sixth&&sixth.offsetTop)box.style.maxHeight=sixth.offsetTop+box.offsetHeight-box.clientHeight+'px';
+}
+
+$('date').value=today;
+$('date').onchange=()=>{if(edit)fill(null);$('msg').textContent='';render()};
+$('cancel').onclick=()=>{fill(null);$('msg').textContent=''};
+for(const k of[...F,'note'])$(k).oninput=()=>dirty=true;
+for(const k of F)$(k).addEventListener('input',e=>{
+  const box=e.target,raw=box.value,left=raw.slice(0,box.selectionStart).replace(/[^\d.]/g,'').length;
+  box.value=commas(raw);
+  let at=0;
+  for(let seen=0;at<box.value.length&&seen<left;at++)if(box.value[at]!==',')seen++;
+  box.setSelectionRange(at,at);
+});
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{view=b.dataset.v;document.querySelectorAll('[data-v]').forEach(x=>x.setAttribute('aria-pressed',x===b));render()});
+$('fy').onchange=render;
+
+$('export').onclick=async()=>{
+  const say=t=>$('xmsg').textContent=t,keys=Object.keys(days).sort();
+  if(!ready)return say('Still loading your figures.');
+  if(!keys.length)return say('Nothing to export yet.');
+  if(!window.XLSX)return say('Export is not available in this view.');
+  const wb=XLSX.utils.book_new(),two=n=>Math.round(n*100)/100;
+  const sheet=(name,rows)=>{const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=[22,16,16,16,40].map(wch=>({wch}));XLSX.utils.book_append_sheet(wb,ws,name)};
+  const group=(name,label,keyOf)=>{
+    const g={};
+    for(const k of keys){const r=g[keyOf(k)]??={s:0,x:0};r.s+=inflow(days[k]);r.x+=+days[k].spent||0}
+    sheet(name,[[label,'Cash inflow','Spent','Profit or loss'],...Object.entries(g).map(([n,r])=>[n,two(r.s),two(r.x),two(r.s-r.x)])]);
+  };
+  group('Yearly','Financial year',k=>fyName(fyOf(k)));
+  group('Quarterly','Quarter',k=>`Q${qOf(k)} ${fyName(fyOf(k))}`);
+  group('Monthly','Month',k=>date(k.slice(0,7)+'-01',{month:'long',year:'numeric'}));
+  group('Daily','Date',k=>k.slice(0,10));
+  sheet('All entries',[['Date','Collections','Spent','Profit or loss','Note'],...keys.map(k=>{const r=days[k],i=inflow(r),x=+r.spent||0;return[k.slice(0,10),i,x,two(i-x),r.note||'']})]);
+  try{XLSX.writeFile(wb,`NJR Balance Sheet ${today}.xlsx`);say('Excel file saved.')}
+  catch(e){say('Export failed. Try again.')}
+};
+
+$('save').onclick=async()=>{
+  const d=$('date').value,r={note:$('note').value.trim()};
+  for(const k of F)r[k]=+$(k).value.replace(/,/g,'')||0;
+  if(!d)return $('msg').textContent='Choose a date.';
+  if(F.some(k=>r[k]<0))return $('msg').textContent='Amounts cannot be negative.';
+  if(!F.some(k=>r[k]))return $('msg').textContent='Enter at least one amount.';
+  $('save').disabled=true;$('msg').textContent='Saving…';
+  const was=edit,id=was||d+'_'+Date.now().toString(36);
+  try{await db.doc('days/'+id).set(r);days[id]=r;fill(null);render();$('msg').textContent=was?'Entry updated.':'Entry added.'}
+  catch(e){$('msg').textContent='Not saved. Check your connection and save again.'}
+  $('save').disabled=false;
+};
+$('del').onclick=async()=>{
+  if($('del').textContent==='Delete entry')return $('del').textContent='Tap again to delete';
+  const id=edit;if(!id)return;
+  try{await db.doc('days/'+id).delete();delete days[id];fill(null);render();$('msg').textContent='Deleted.'}
+  catch(e){$('msg').textContent='Not deleted. Try again.'}
+};
+
+render();
+const say=t=>$('msg').textContent=t;
+let stop=null;
+function clearData(){if(stop)stop();stop=null;days={};ready=false;dirty=false;fill(null);$('save').disabled=true;render()}
+if(!window.firebase)say('Firebase could not load. Check your internet connection.');
+else if(firebaseConfig.apiKey==='PASTE_HERE')say('Add your Firebase config to this file first.');
+else{
+  firebase.initializeApp(firebaseConfig);
+  const auth=firebase.auth();
+  db=firebase.firestore();
+  $('signin').onclick=()=>auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>say('Sign-in failed: '+e.code));
+  $('signout').onclick=()=>auth.signOut();
+  auth.onAuthStateChanged(user=>{
+    clearData();
+    $('signin').hidden=!!user;$('signout').hidden=!user;$('who').textContent=user?user.email:'';
+    if(!user)return say('Sign in to see your figures.');
+    say('Loading your figures…');
+    stop=db.collection('days').onSnapshot(q=>{
+      days=Object.fromEntries(q.docs.map(x=>[x.id,x.data()]));
+      if(!ready){ready=true;$('save').disabled=false;say('')}
+      if(!dirty)fill();
+      render();
+    },e=>say(e.code==='permission-denied'?'This account is not allowed. Check the email in your database rules.':'Your figures could not load.'));
+  });
+}
+</script>
+</body>
+</html>
