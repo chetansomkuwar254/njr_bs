@@ -91,7 +91,7 @@ th{position:sticky;top:0;z-index:1}
 <div id="chart" aria-hidden="true"></div>
 <div class="scroll"><table><thead><tr><th>Period</th><th>Cash inflow</th><th>Spent</th><th>Profit or loss</th></tr></thead><tbody id="body"></tbody></table></div>
 <p><small>Blue bar is cash inflow, grey bar is spending. The year runs April to March.</small></p>
-<h2 style="margin-top:18px">All entries</h2>
+<div class="row" style="margin:18px 0 12px"><h2 style="margin:0">All entries</h2><select id="listdate" aria-label="Choose date" hidden></select></div>
 <ul id="list" tabindex="0"></ul>
 </section>
 </main>
@@ -129,7 +129,7 @@ function sum(test){let s=0,x=0;for(const[d,r]of Object.entries(days))if(test(d))
 const result=p=>p>0?'Profit '+inr(p):p<0?'Loss '+inr(-p):inr(0);
 const cls=p=>p<0?'l':'p';
 
-let edit=null;
+let edit=null,listDate='';
 const onDate=d=>k=>k.slice(0,10)===d;
 function commas(v){
   const[i,...d]=String(v).replace(/[^\d.]/g,'').split('.');
@@ -176,7 +176,11 @@ function render(){
   let rows=[];
   if(view==='day')rows=[...new Set(inY.map(d=>d.slice(0,10)))].sort().reverse().map(d=>[date(d,{day:'numeric',month:'short',year:'numeric'}),onDate(d),d]);
   const list=$('list'),top=list.scrollTop,items=[];
-  for(const d of [...new Set(keys.map(k=>k.slice(0,10)))].sort().reverse()){
+  const dates=[...new Set(keys.map(k=>k.slice(0,10)))].sort().reverse(),chooser=$('listdate');
+  if(!dates.includes(listDate))listDate='';
+  chooser.replaceChildren(...['',...dates].map(d=>{const o=el('option',d?date(d,{day:'numeric',month:'short',year:'numeric'}):'All dates');o.value=d;return o}));
+  chooser.value=listDate;chooser.hidden=view!=='day';
+  for(const d of view==='day'&&listDate?[listDate]:dates){
     const t=sum(onDate(d));
     items.push(el('li',`${date(d,{day:'numeric',month:'short',year:'numeric'})}: Collections ${inr(t.s)}, spent ${inr(t.x)}, ${result(t.p)}`,'day'));
     keys.filter(onDate(d)).sort().forEach((id,i)=>{
@@ -224,6 +228,7 @@ for(const k of F)$(k).addEventListener('input',e=>{
 });
 document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{view=b.dataset.v;document.querySelectorAll('[data-v]').forEach(x=>x.setAttribute('aria-pressed',x===b));render()});
 $('fy').onchange=render;
+$('listdate').onchange=()=>{listDate=$('listdate').value;$('list').scrollTop=0;render()};
 
 $('export').onclick=async()=>{
   const say=t=>$('xmsg').textContent=t,keys=Object.keys(days).sort();
