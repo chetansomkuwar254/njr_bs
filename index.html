@@ -58,6 +58,7 @@ th{position:sticky;top:0;z-index:1}
 .pair>div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;min-width:62px}
 .pair b{font-size:.75rem;line-height:20px;color:var(--ink);white-space:nowrap}
 .pair div+div i{background:var(--spent)}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -173,10 +174,11 @@ function render(){
   let rows=[];
   if(view==='day')rows=[...new Set(inY.map(d=>d.slice(0,10)))].sort().reverse().map(d=>[date(d,{day:'numeric',month:'short',year:'numeric'}),onDate(d),d]);
   const sd=$('date').value,ids=keys.filter(onDate(sd)).sort(),t=sum(onDate(sd));
-  $('total').textContent=ids.length?`Entries on this date: ${ids.length}. Inflow ${inr(t.s)}, spent ${inr(t.x)}, ${result(t.p)}`:ready?'No entries on this date yet.':'';
+  $('total').textContent=ids.length?`Entries on this date: ${ids.length}. Collections ${inr(t.s)}, spent ${inr(t.x)}, ${result(t.p)}`:ready?'No entries on this date yet.':'';
   $('list').replaceChildren(...ids.map((id,i)=>{
     const e=days[id],li=el('li'),b=el('button','Edit');b.onclick=()=>{fill(id);$('col').focus()};
-    li.append(el('span',`${i+1}. Inflow ${inr(inflow(e))}, spent ${inr(+e.spent||0)}${e.note?' ('+e.note+')':''}`),b);return li}));
+    const parts=[inflow(e)&&'Collections '+inr(inflow(e)),+e.spent&&'Spent '+inr(+e.spent)].filter(Boolean).join(', ');
+    li.append(el('span',`${i+1}. ${parts}${e.note?' ('+e.note+')':''}`),b);return li}));
   if(view==='month')rows=[...new Set(inY.map(d=>d.slice(0,7)))].sort().map(k=>[date(k+'-01',{month:'long',year:'numeric'}),d=>d.startsWith(k)]);
   if(view==='quarter')rows=[...new Set(inY.map(qOf))].sort().map(n=>[`Q${n}, ${['Apr–Jun','Jul–Sep','Oct–Dec','Jan–Mar'][n-1]}`,d=>fyOf(d)===Y&&qOf(d)===n]);
   if(view==='year')rows=years.slice().reverse().filter(v=>keys.some(d=>fyOf(d)===v)).map(v=>[fyName(v),d=>fyOf(d)===v]);
