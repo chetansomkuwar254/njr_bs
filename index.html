@@ -59,6 +59,8 @@ th{position:sticky;top:0;z-index:1}
 .pair b{font-size:.75rem;line-height:20px;color:var(--ink);white-space:nowrap}
 .pair div+div i{background:var(--spent)}
 [hidden]{display:none!important}
+#list{position:relative;overflow:auto}
+#list li.day{font-weight:600}
 </style>
 </head>
 <body>
@@ -76,8 +78,6 @@ th{position:sticky;top:0;z-index:1}
 <label>Note, optional<input id="note" maxlength="200" placeholder="Bill nos, fabric, rent"></label>
 </div>
 <div class="row"><button class="main" id="save" disabled>Add entry</button><button id="del" hidden>Delete entry</button><button id="cancel" hidden>Cancel edit</button><small id="msg" role="status">Loading your figures…</small></div>
-<p id="total"></p>
-<ul id="list"></ul>
 </section>
 
 <section>
@@ -91,6 +91,8 @@ th{position:sticky;top:0;z-index:1}
 <div id="chart" aria-hidden="true"></div>
 <div class="scroll"><table><thead><tr><th>Period</th><th>Cash inflow</th><th>Spent</th><th>Profit or loss</th></tr></thead><tbody id="body"></tbody></table></div>
 <p><small>Blue bar is cash inflow, grey bar is spending. The year runs April to March.</small></p>
+<h2 style="margin-top:18px">All entries</h2>
+<ul id="list" tabindex="0"></ul>
 </section>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -173,12 +175,22 @@ function render(){
   const Y=+$('fy').value, inY=keys.filter(d=>fyOf(d)===Y);
   let rows=[];
   if(view==='day')rows=[...new Set(inY.map(d=>d.slice(0,10)))].sort().reverse().map(d=>[date(d,{day:'numeric',month:'short',year:'numeric'}),onDate(d),d]);
-  const sd=$('date').value,ids=keys.filter(onDate(sd)).sort(),t=sum(onDate(sd));
-  $('total').textContent=ids.length?`Entries on this date: ${ids.length}. Collections ${inr(t.s)}, spent ${inr(t.x)}, ${result(t.p)}`:ready?'No entries on this date yet.':'';
-  $('list').replaceChildren(...ids.map((id,i)=>{
-    const e=days[id],li=el('li'),b=el('button','Edit');b.onclick=()=>{fill(id);$('col').focus()};
-    const parts=[inflow(e)&&'Collections '+inr(inflow(e)),+e.spent&&'Spent '+inr(+e.spent)].filter(Boolean).join(', ');
-    li.append(el('span',`${i+1}. ${parts}${e.note?' ('+e.note+')':''}`),b);return li}));
+  const list=$('list'),top=list.scrollTop,items=[];
+  for(const d of [...new Set(keys.map(k=>k.slice(0,10)))].sort().reverse()){
+    const t=sum(onDate(d));
+    items.push(el('li',`${date(d,{day:'numeric',month:'short',year:'numeric'})}: Collections ${inr(t.s)}, spent ${inr(t.x)}, ${result(t.p)}`,'day'));
+    keys.filter(onDate(d)).sort().forEach((id,i)=>{
+      const e=days[id],li=el('li',null,'item'),b=el('button','Edit');
+      b.onclick=()=>{$('date').value=d;fill(id);$('msg').textContent='';$('col').focus({preventScroll:true});$('col').closest('section').scrollIntoView()};
+      const parts=[inflow(e)&&'Collections '+inr(inflow(e)),+e.spent&&'Spent '+inr(+e.spent)].filter(Boolean).join(', ');
+      li.append(el('span',`${i+1}. ${parts}${e.note?' ('+e.note+')':''}`),b);items.push(li)});
+  }
+  if(!items.length)items.push(el('li',ready?'No entries yet.':'Loading…'));
+  list.replaceChildren(...items);
+  const more=list.querySelectorAll('.item')[5];
+  list.style.maxHeight='';
+  if(more&&more.offsetTop)list.style.maxHeight=more.offsetTop+'px';
+  list.scrollTop=top;
   if(view==='month')rows=[...new Set(inY.map(d=>d.slice(0,7)))].sort().map(k=>[date(k+'-01',{month:'long',year:'numeric'}),d=>d.startsWith(k)]);
   if(view==='quarter')rows=[...new Set(inY.map(qOf))].sort().map(n=>[`Q${n}, ${['Apr–Jun','Jul–Sep','Oct–Dec','Jan–Mar'][n-1]}`,d=>fyOf(d)===Y&&qOf(d)===n]);
   if(view==='year')rows=years.slice().reverse().filter(v=>keys.some(d=>fyOf(d)===v)).map(v=>[fyName(v),d=>fyOf(d)===v]);
@@ -191,7 +203,6 @@ function render(){
   $('body').replaceChildren(...data.map(r=>{
     const tr=el('tr'),name=el('td',r.n),bars=el('div',null,'bars');
     for(const v of[r.s,r.x]){const i=el('i');i.style.width=v/max*100+'%';bars.append(i)}
-    if(r.d){const b=el('button','Entries');b.onclick=()=>{$('date').value=r.d;fill(null);render();$('total').scrollIntoView({block:'center'})};name.append(' ',b)}
     name.append(bars);
     tr.append(name,el('td',inr(r.s)),el('td',inr(r.x)),el('td',result(r.p),cls(r.p)));return tr}));
   if(!data.length){const td=el('td',ready?'No figures yet. Add your first day above.':'Loading…');td.colSpan=4;const tr=el('tr');tr.append(td);$('body').append(tr)}
