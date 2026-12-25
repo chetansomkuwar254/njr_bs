@@ -95,7 +95,7 @@ th{position:sticky;top:0;z-index:1}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-database-compat.js"></script>
 <script>
 const firebaseConfig={
   apiKey:"AIzaSyAI1po0nKcAmpGf1qBeaBB1odIL_SZght4",
@@ -241,14 +241,14 @@ $('save').onclick=async()=>{
   if(!F.some(k=>r[k]))return $('msg').textContent='Enter at least one amount.';
   $('save').disabled=true;$('msg').textContent='Saving…';
   const was=edit,id=was||d+'_'+Date.now().toString(36);
-  try{await db.doc('days/'+id).set(r);days[id]=r;fill(null);render();$('msg').textContent=was?'Entry updated.':'Entry added.'}
+  try{await db.ref('days/'+id).set(r);days[id]=r;fill(null);render();$('msg').textContent=was?'Entry updated.':'Entry added.'}
   catch(e){$('msg').textContent='Not saved. Check your connection and save again.'}
   $('save').disabled=false;
 };
 $('del').onclick=async()=>{
   if($('del').textContent==='Delete entry')return $('del').textContent='Tap again to delete';
   const id=edit;if(!id)return;
-  try{await db.doc('days/'+id).delete();delete days[id];fill(null);render();$('msg').textContent='Deleted.'}
+  try{await db.ref('days/'+id).remove();delete days[id];fill(null);render();$('msg').textContent='Deleted.'}
   catch(e){$('msg').textContent='Not deleted. Try again.'}
 };
 
@@ -261,7 +261,7 @@ else if(firebaseConfig.apiKey==='PASTE_HERE')say('Add your Firebase config to th
 else{
   firebase.initializeApp(firebaseConfig);
   const auth=firebase.auth();
-  db=firebase.firestore();
+  db=firebase.database();
   $('signin').onclick=()=>auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>say('Sign-in failed: '+e.code));
   $('signout').onclick=()=>auth.signOut();
   auth.onAuthStateChanged(user=>{
@@ -269,12 +269,14 @@ else{
     $('signin').hidden=!!user;$('signout').hidden=!user;$('who').textContent=user?user.email:'';
     if(!user)return say('Sign in to see your figures.');
     say('Loading your figures…');
-    stop=db.collection('days').onSnapshot(q=>{
-      days=Object.fromEntries(q.docs.map(x=>[x.id,x.data()]));
+    const ref=db.ref('days');
+    stop=()=>ref.off();
+    ref.on('value',q=>{
+      days=q.val()||{};
       if(!ready){ready=true;$('save').disabled=false;say('')}
       if(!dirty)fill();
       render();
-    },e=>say(e.code==='permission-denied'?'This account is not allowed. Check the email in your database rules.':'Your figures could not load.'));
+    },e=>say(e.code==='PERMISSION_DENIED'?'This account is not allowed. Check the email in your database rules.':'Your figures could not load.'));
   });
 }
 </script>
